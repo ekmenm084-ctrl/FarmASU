@@ -102,10 +102,16 @@ namespace FarmASU.Farming.Animals
 
         private Transform _feedFillVisual;
         private Transform _waterFillVisual;
+        private Transform _feedOuterFillVisual;
+        private Transform _waterOuterFillVisual;
         private Vector3 _feedFullScale = Vector3.one;
         private Vector3 _waterFullScale = Vector3.one;
+        private Vector3 _feedOuterFullScale = Vector3.one;
+        private Vector3 _waterOuterFullScale = Vector3.one;
         private float _feedBaseY;
         private float _waterBaseY;
+        private float _feedOuterBaseY;
+        private float _waterOuterBaseY;
 
         private bool _propsBuilt;
         private bool _hasLastClockHours;
@@ -117,7 +123,7 @@ namespace FarmASU.Farming.Animals
         {
             get
             {
-                if (_coopDoor == null) _coopDoor = GetComponent<HingedDoorInteractable>();
+                if (_coopDoor == null) _coopDoor = GetComponentInChildren<HingedDoorInteractable>(true);
                 return _coopDoor != null && _coopDoor.IsOpen;
             }
         }
@@ -148,10 +154,10 @@ namespace FarmASU.Farming.Animals
         public Vector3 DoorOutsideWorldPos => transform.TransformPoint(new Vector3(1.50f, 0.05f, 2.05f));
         public Vector3 DoorInsideWorldPos => transform.TransformPoint(new Vector3(1.50f, 0.22f, -0.20f));
         public Vector3 YardForageCenterWorldPos => transform.TransformPoint(new Vector3(1.20f, 0.05f, 3.80f));
-        public Vector3 FeedTroughStandWorldPos => transform.TransformPoint(new Vector3(-1.25f, 0.22f, -0.45f));
-        public Vector3 WaterTroughStandWorldPos => transform.TransformPoint(new Vector3(0.10f, 0.22f, -0.45f));
-        public Vector3 FeedTroughLookWorldPos => transform.TransformPoint(new Vector3(-1.25f, 0.36f, 0.15f));
-        public Vector3 WaterTroughLookWorldPos => transform.TransformPoint(new Vector3(0.10f, 0.36f, 0.15f));
+        public Vector3 FeedTroughStandWorldPos => transform.TransformPoint(new Vector3(-1.80f, 0.22f, -0.42f));
+        public Vector3 WaterTroughStandWorldPos => transform.TransformPoint(new Vector3(-0.45f, 0.22f, -0.42f));
+        public Vector3 FeedTroughLookWorldPos => transform.TransformPoint(new Vector3(-1.80f, 0.36f, 0.22f));
+        public Vector3 WaterTroughLookWorldPos => transform.TransformPoint(new Vector3(-0.45f, 0.36f, 0.22f));
 
         public bool IsPointInsideCoop(Vector3 worldPos)
         {
@@ -219,6 +225,7 @@ namespace FarmASU.Farming.Animals
         private void OnEnable()
         {
             if (!ActiveCoops.Contains(this)) ActiveCoops.Add(this);
+            EnsureDoorTriggerIsolated();
             EnsureCoopPropsBuilt();
             SyncClockBaseline();
             if (TimeManager.Instance != null)
@@ -233,6 +240,7 @@ namespace FarmASU.Farming.Animals
         private void Start()
         {
             CoopEggNestInteractable.EnsureEggItemRegistered();
+            EnsureDoorTriggerIsolated();
             EnsureCoopPropsBuilt();
             SyncClockBaseline();
             if (TimeManager.Instance != null)
@@ -243,6 +251,41 @@ namespace FarmASU.Farming.Animals
                 TimeManager.Instance.OnDayChanged += HandleGameDayChanged;
             }
             RefreshSupplyAndEggVisuals();
+        }
+
+        /// <summary>
+        /// Migrates any legacy root HingedDoorInteractable onto DoorInteractTrigger and tightens its bounds
+        /// strictly to the right-side coop gate (X: +0.67..+2.33) so walls and exterior Feed/Water stations
+        /// on the front-left side NEVER conflict with "Kümes Kapısını Aç / Kapat".
+        /// </summary>
+        private void EnsureDoorTriggerIsolated()
+        {
+            Transform doorTrigTf = transform.Find("DoorInteractTrigger");
+            if (doorTrigTf != null)
+            {
+                BoxCollider doorBox = doorTrigTf.GetComponent<BoxCollider>();
+                if (doorBox != null)
+                {
+                    doorBox.isTrigger = true;
+                    doorBox.center = new Vector3(1.50f, 1.00f, 1.15f);
+                    doorBox.size = new Vector3(1.66f, 1.90f, 1.12f);
+                }
+
+                HingedDoorInteractable rootDoor = GetComponent<HingedDoorInteractable>();
+                if (rootDoor != null)
+                {
+                    HingedDoorInteractable childDoor = doorTrigTf.GetComponent<HingedDoorInteractable>();
+                    if (childDoor == null) childDoor = doorTrigTf.gameObject.AddComponent<HingedDoorInteractable>();
+                    rootDoor.CopyConfigTo(childDoor);
+                    _coopDoor = childDoor;
+                    if (Application.isPlaying) Destroy(rootDoor);
+                    else DestroyImmediate(rootDoor);
+                }
+                else
+                {
+                    _coopDoor = doorTrigTf.GetComponent<HingedDoorInteractable>();
+                }
+            }
         }
 
         private void OnDisable()
@@ -517,29 +560,37 @@ namespace FarmASU.Farming.Animals
             // 1. Two-tier wooden Roosting Perches ("Tünekler") along interior back wall (Z = -1.35 & -1.72)
             BuildPerches(propsRoot.transform, woodMat, darkWoodMat);
 
-            // 2. Interactive Feed Trough ("Kümes Yemliği") cleanly inside the -2.55 wire wall
+            // 2. Interactive Feed Trough ("Kümes Yemliği") with exterior front-left refill hopper (X: -2.43..-1.17, clear of gate!)
             BuildSupplyTrough(
                 propsRoot.transform,
                 "CoopFeedTrough",
-                new Vector3(-1.25f, 0.20f, 0.15f),
+                new Vector3(-1.80f, 0.20f, 0.22f),
                 CoopSupplyKind.Feed,
                 darkWoodMat,
                 grainMat,
+                triggerWidth: 1.26f,
                 out _feedFillVisual,
                 out _feedFullScale,
-                out _feedBaseY);
+                out _feedBaseY,
+                out _feedOuterFillVisual,
+                out _feedOuterFullScale,
+                out _feedOuterBaseY);
 
-            // 3. Interactive Water Trough ("Kümes Suluğu") beside feed trough
+            // 3. Interactive Water Trough ("Kümes Suluğu") with exterior front-middle refill basin (X: -1.05..+0.15, 0.52m clear of gate!)
             BuildSupplyTrough(
                 propsRoot.transform,
                 "CoopWaterTrough",
-                new Vector3(0.10f, 0.20f, 0.15f),
+                new Vector3(-0.45f, 0.20f, 0.22f),
                 CoopSupplyKind.Water,
                 darkWoodMat,
                 waterMat,
+                triggerWidth: 1.20f,
                 out _waterFillVisual,
                 out _waterFullScale,
-                out _waterBaseY);
+                out _waterBaseY,
+                out _waterOuterFillVisual,
+                out _waterOuterFullScale,
+                out _waterOuterBaseY);
 
             // 4. Visible 3D eggs resting inside the raised red-lidded Nest Box cubbies (measured shelf Y=1.43..1.48, X=-3.05)
             BuildNestEggVisuals(propsRoot.transform, eggMat);
@@ -595,33 +646,57 @@ namespace FarmASU.Farming.Animals
             CoopSupplyKind kind,
             Material frameMat,
             Material fillMat,
+            float triggerWidth,
             out Transform fillTf,
             out Vector3 fullScale,
-            out float baseY)
+            out float baseY,
+            out Transform outerFillTf,
+            out Vector3 outerFullScale,
+            out float outerBaseY)
         {
             GameObject trough = new GameObject(objName);
             trough.transform.SetParent(parent, false);
             trough.transform.localPosition = localPos;
 
-            // Wooden box frame (1.10m wide x 0.26m tall x 0.44m deep)
-            CreateVisualPrimitive(PrimitiveType.Cube, "Base", trough.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1.10f, 0.08f, 0.44f), frameMat);
-            CreateVisualPrimitive(PrimitiveType.Cube, "WallF", trough.transform, new Vector3(0f, 0.14f, 0.19f), new Vector3(1.10f, 0.22f, 0.06f), frameMat);
-            CreateVisualPrimitive(PrimitiveType.Cube, "WallB", trough.transform, new Vector3(0f, 0.14f, -0.19f), new Vector3(1.10f, 0.22f, 0.06f), frameMat);
-            CreateVisualPrimitive(PrimitiveType.Cube, "WallL", trough.transform, new Vector3(-0.52f, 0.14f, 0f), new Vector3(0.06f, 0.22f, 0.44f), frameMat);
-            CreateVisualPrimitive(PrimitiveType.Cube, "WallR", trough.transform, new Vector3(0.52f, 0.14f, 0f), new Vector3(0.06f, 0.22f, 0.44f), frameMat);
+            // Interior wooden box frame (1.06m wide x 0.26m tall x 0.44m deep)
+            CreateVisualPrimitive(PrimitiveType.Cube, "Base", trough.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1.06f, 0.08f, 0.44f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "WallF", trough.transform, new Vector3(0f, 0.14f, 0.19f), new Vector3(1.06f, 0.22f, 0.06f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "WallB", trough.transform, new Vector3(0f, 0.14f, -0.19f), new Vector3(1.06f, 0.22f, 0.06f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "WallL", trough.transform, new Vector3(-0.50f, 0.14f, 0f), new Vector3(0.06f, 0.22f, 0.44f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "WallR", trough.transform, new Vector3(0.50f, 0.14f, 0f), new Vector3(0.06f, 0.22f, 0.44f), frameMat);
 
-            // Dynamic fill bar (grain pile or water surface)
+            // Dynamic interior fill bar (grain pile or water surface)
             GameObject fillGo = CreateVisualPrimitive(PrimitiveType.Cube, "Fill", trough.transform,
-                new Vector3(0f, 0.15f, 0f), new Vector3(0.98f, 0.14f, 0.32f), fillMat);
+                new Vector3(0f, 0.15f, 0f), new Vector3(0.94f, 0.14f, 0.32f), fillMat);
             fillTf = fillGo.transform;
             fullScale = fillTf.localScale;
             baseY = 0.08f;
 
-            // Generous [E] interactable trigger
+            // Exterior refill chute / basin mounted outside the front wire wall (coop Z = +0.96, waist height)
+            // so the player can clearly see and refill feed or water from outside without entering the coop!
+            float outZ = 0.78f;
+            float outY = 0.48f;
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterBase", trough.transform, new Vector3(0f, outY, outZ), new Vector3(0.86f, 0.07f, 0.34f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterWallF", trough.transform, new Vector3(0f, outY + 0.11f, outZ + 0.15f), new Vector3(0.86f, 0.20f, 0.05f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterWallL", trough.transform, new Vector3(-0.405f, outY + 0.11f, outZ), new Vector3(0.05f, 0.20f, 0.34f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterWallR", trough.transform, new Vector3(0.405f, outY + 0.11f, outZ), new Vector3(0.05f, 0.20f, 0.34f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterChute", trough.transform, new Vector3(0f, outY - 0.16f, outZ - 0.30f), new Vector3(0.62f, 0.06f, 0.62f), frameMat)
+                .transform.localRotation = Quaternion.Euler(26f, 0f, 0f);
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterLegL", trough.transform, new Vector3(-0.34f, outY * 0.5f - 0.08f, outZ + 0.04f), new Vector3(0.06f, outY + 0.16f, 0.06f), frameMat);
+            CreateVisualPrimitive(PrimitiveType.Cube, "OuterLegR", trough.transform, new Vector3(0.34f, outY * 0.5f - 0.08f, outZ + 0.04f), new Vector3(0.06f, outY + 0.16f, 0.06f), frameMat);
+
+            GameObject outerFillGo = CreateVisualPrimitive(PrimitiveType.Cube, "OuterFill", trough.transform,
+                new Vector3(0f, outY + 0.10f, outZ), new Vector3(0.74f, 0.13f, 0.24f), fillMat);
+            outerFillTf = outerFillGo.transform;
+            outerFullScale = outerFillTf.localScale;
+            outerBaseY = outY + 0.035f;
+
+            // Outside-accessible [E] trigger extending cleanly in front of FrontLeftCol (Z = 0.82)
+            // so crosshair rays hit Feed or Water BEFORE the wall and never collide with the coop door!
             BoxCollider trig = trough.AddComponent<BoxCollider>();
             trig.isTrigger = true;
-            trig.center = new Vector3(0f, 0.55f, 0f);
-            trig.size = new Vector3(1.25f, 1.35f, 1.15f);
+            trig.center = new Vector3(0f, 0.72f, 0.85f);
+            trig.size = new Vector3(triggerWidth, 1.65f, 1.55f);
 
             CoopSupplyTroughInteractable interactable = trough.AddComponent<CoopSupplyTroughInteractable>();
             interactable.Configure(this, kind);
@@ -649,29 +724,10 @@ namespace FarmASU.Farming.Animals
 
         private void RefreshSupplyAndEggVisuals()
         {
-            if (_feedFillVisual != null)
-            {
-                bool hasFeed = _feedLevel > 0.01f;
-                _feedFillVisual.gameObject.SetActive(hasFeed);
-                if (hasFeed)
-                {
-                    float h = _feedFullScale.y * Mathf.Clamp01(_feedLevel);
-                    _feedFillVisual.localScale = new Vector3(_feedFullScale.x, h, _feedFullScale.z);
-                    _feedFillVisual.localPosition = new Vector3(0f, _feedBaseY + h * 0.5f, 0f);
-                }
-            }
-
-            if (_waterFillVisual != null)
-            {
-                bool hasWater = _waterLevel > 0.01f;
-                _waterFillVisual.gameObject.SetActive(hasWater);
-                if (hasWater)
-                {
-                    float h = _waterFullScale.y * Mathf.Clamp01(_waterLevel);
-                    _waterFillVisual.localScale = new Vector3(_waterFullScale.x, h, _waterFullScale.z);
-                    _waterFillVisual.localPosition = new Vector3(0f, _waterBaseY + h * 0.5f, 0f);
-                }
-            }
+            ApplyFillVisual(_feedFillVisual, _feedFullScale, _feedBaseY, _feedLevel);
+            ApplyFillVisual(_feedOuterFillVisual, _feedOuterFullScale, _feedOuterBaseY, _feedLevel);
+            ApplyFillVisual(_waterFillVisual, _waterFullScale, _waterBaseY, _waterLevel);
+            ApplyFillVisual(_waterOuterFillVisual, _waterOuterFullScale, _waterOuterBaseY, _waterLevel);
 
             for (int i = 0; i < _eggVisuals.Count; i++)
             {
@@ -679,6 +735,19 @@ namespace FarmASU.Farming.Animals
                 {
                     _eggVisuals[i].SetActive(i < _pendingEggs);
                 }
+            }
+        }
+
+        private static void ApplyFillVisual(Transform fillTf, Vector3 fullScale, float baseY, float level)
+        {
+            if (fillTf == null) return;
+            bool hasFill = level > 0.01f;
+            fillTf.gameObject.SetActive(hasFill);
+            if (hasFill)
+            {
+                float h = fullScale.y * Mathf.Clamp01(level);
+                fillTf.localScale = new Vector3(fullScale.x, h, fullScale.z);
+                fillTf.localPosition = new Vector3(fillTf.localPosition.x, baseY + h * 0.5f, fillTf.localPosition.z);
             }
         }
 

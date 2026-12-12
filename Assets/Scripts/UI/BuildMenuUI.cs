@@ -877,6 +877,24 @@ namespace FarmASU.UI
                     if (cols[i] != null) Destroy(cols[i]);
                 }
 
+                MerchantShopkeeperAnimator[] ghostKeepers = _ghostPreview.GetComponentsInChildren<MerchantShopkeeperAnimator>(true);
+                for (int i = 0; i < ghostKeepers.Length; i++)
+                {
+                    if (ghostKeepers[i] != null) Destroy(ghostKeepers[i]);
+                }
+
+                WorldStationInteractable[] ghostStations = _ghostPreview.GetComponentsInChildren<WorldStationInteractable>(true);
+                for (int i = 0; i < ghostStations.Length; i++)
+                {
+                    if (ghostStations[i] != null) Destroy(ghostStations[i]);
+                }
+
+                Light[] ghostLights = _ghostPreview.GetComponentsInChildren<Light>(true);
+                for (int i = 0; i < ghostLights.Length; i++)
+                {
+                    if (ghostLights[i] != null) ghostLights[i].enabled = false;
+                }
+
                 // Measure exact unrotated bottom lift & panel span so EVERY ghost sits flush ON TOP of ground
                 // and multi-post fence panels (wood_fence) chain end-to-end with zero overlap!
                 CacheGhostBoundsMetrics(_ghostPreview, def);
@@ -3358,7 +3376,9 @@ namespace FarmASU.UI
                 AddBoxCol(target, "FrontLeftCol", new Vector3(-1.35f, 1.5f, 0.82f), new Vector3(4.00f, 3.0f, 0.22f), false);
                 AddBoxCol(target, "FrontRightCol", new Vector3(2.85f, 1.5f, 0.82f), new Vector3(1.00f, 3.0f, 0.22f), false);
                 blockers.Add(AddBoxCol(target, "DoorBlocker", new Vector3(1.50f, 0.95f, 0.82f), new Vector3(1.64f, 1.85f, 0.22f), false));
-                AddBoxCol(target, "DoorInteractTrigger", new Vector3(1.50f, 1.00f, 1.25f), new Vector3(2.00f, 1.90f, 1.50f), true);
+                BoxCollider coopDoorTrig = AddBoxCol(target, "DoorInteractTrigger", new Vector3(1.50f, 1.00f, 1.15f), new Vector3(1.66f, 1.90f, 1.12f), true);
+                HingedDoorInteractable coopDoorCtrl = coopDoorTrig.gameObject.AddComponent<HingedDoorInteractable>();
+                coopDoorCtrl.Configure(openPrompt, closePrompt, leaves.ToArray(), blockers.ToArray(), startOpen: false);
 
                 if (target.GetComponent<ChickenCoopController>() == null)
                 {
@@ -3374,6 +3394,7 @@ namespace FarmASU.UI
                 nestCol.center = Vector3.zero;
                 nestCol.size = new Vector3(1.90f, 2.30f, 3.20f);
                 nestGo.AddComponent<CoopEggNestInteractable>();
+                return;
             }
             else if (itemId == "fence_gate_wood")
             {
@@ -3475,6 +3496,8 @@ namespace FarmASU.UI
                 WorldStationInteractable station = instance.GetComponent<WorldStationInteractable>();
                 if (station == null) station = instance.AddComponent<WorldStationInteractable>();
                 station.Configure(WorldStationKind.MerchantShop);
+
+                MerchantShopkeeperAnimator.EnsureAttachedToShop(instance);
             }
             else if (itemId == "watering_trough")
             {
@@ -3864,13 +3887,16 @@ namespace FarmASU.UI
 
             // Respect any manually placed MerchantShop already present in the scene (e.g. merchant_shop prefab)
             WorldStationInteractable[] stations = FindObjectsByType<WorldStationInteractable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            bool foundExistingMerchantShop = false;
             for (int i = 0; i < stations.Length; i++)
             {
                 if (stations[i] != null && stations[i].StationKind == WorldStationKind.MerchantShop)
                 {
-                    return;
+                    MerchantShopkeeperAnimator.EnsureAttachedToShop(stations[i].gameObject);
+                    foundExistingMerchantShop = true;
                 }
             }
+            if (foundExistingMerchantShop) return;
 
             if (_catalog == null) return;
 

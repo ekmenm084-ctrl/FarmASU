@@ -41,9 +41,12 @@ namespace FarmASU.Farming.Animals
             }
         }
 
+        public float FloorLocalTopY => _floorLocalTopY;
+        public float GetBarnFloorWorldY() => transform.TransformPoint(new Vector3(0f, _floorLocalTopY, 0f)).y;
+
         public Vector3 RampBottomWorldPos => transform.TransformPoint(new Vector3(0f, 0.05f, 6.75f));
-        public Vector3 RampTopDoorWorldPos => transform.TransformPoint(new Vector3(0f, 0.58f, 4.35f));
-        public Vector3 AisleEntryWorldPos => transform.TransformPoint(new Vector3(0f, 0.58f, 3.15f));
+        public Vector3 RampTopDoorWorldPos => transform.TransformPoint(new Vector3(0f, _floorLocalTopY, 4.35f));
+        public Vector3 AisleEntryWorldPos => transform.TransformPoint(new Vector3(0f, _floorLocalTopY, 3.15f));
         public Vector3 YardOutsideWorldPos => transform.TransformPoint(new Vector3(0f, 0.05f, 8.20f));
 
         public static void EnsureAllBarnsRegistered()
@@ -103,6 +106,7 @@ namespace FarmASU.Farming.Animals
         private void LateUpdate()
         {
             KeepPlayerAboveBarnFloor();
+            KeepAnimalsAboveBarnFloor();
         }
 
         private void OnDisable()
@@ -132,6 +136,18 @@ namespace FarmASU.Farming.Animals
                 }
             }
             _floorLocalTopY = targetFloorTopY;
+
+            // Keep already-scanned stall/aisle waypoint heights aligned with the actual wooden plank top
+            for (int i = 0; i < _stalls.Count; i++)
+            {
+                Vector3 a = _stalls[i].AisleApproachLocal;
+                a.y = _floorLocalTopY;
+                _stalls[i].AisleApproachLocal = a;
+
+                Vector3 c = _stalls[i].StallCenterLocal;
+                c.y = _floorLocalTopY;
+                _stalls[i].StallCenterLocal = c;
+            }
 
             // Upgrade or create FloorCol so it is solid from below terrain (-0.45) up to targetFloorTopY
             Transform floorColTf = transform.Find("FloorCol");
@@ -201,6 +217,60 @@ namespace FarmASU.Farming.Animals
             }
         }
 
+        /// <summary>
+        /// Returns the exact walkable wooden floor or entrance ramp surface world Y whenever a point
+        /// lies over this barn's raised interior floor or sloped entrance ramp. Prevents cows & sheep
+        /// from ever sinking through thick FloorCol onto the terrain beneath.
+        /// </summary>
+        public bool TryGetBarnWalkableSurfaceY(Vector3 worldPos, out float surfaceWorldY)
+        {
+            Vector3 lp = transform.InverseTransformPoint(worldPos);
+
+            // Interior wooden floor footprint (matches FloorCol X: +-3.18, Z: +-4.58)
+            if (Mathf.Abs(lp.x) <= 3.16f && lp.z >= -4.48f && lp.z <= 4.42f)
+            {
+                surfaceWorldY = transform.TransformPoint(new Vector3(lp.x, _floorLocalTopY, lp.z)).y;
+                return true;
+            }
+
+            // Sloped front entrance ramp (X: +-1.48, Z: 4.42..6.30)
+            if (Mathf.Abs(lp.x) <= 1.48f && lp.z > 4.42f && lp.z <= 6.32f)
+            {
+                float t = Mathf.InverseLerp(6.28f, 4.35f, lp.z);
+                float rampLocalY = Mathf.Lerp(-0.02f, _floorLocalTopY, t);
+                float rampWorldY = transform.TransformPoint(new Vector3(lp.x, rampLocalY, lp.z)).y;
+                float terrainY = SoilPlotPlacer.SampleGroundHeight(worldPos).y;
+                surfaceWorldY = Mathf.Max(rampWorldY, terrainY);
+                return true;
+            }
+
+            surfaceWorldY = worldPos.y;
+            return false;
+        }
+
+        private void KeepAnimalsAboveBarnFloor()
+        {
+            var wanderers = FarmAnimalWanderer.ActiveWanderers;
+            if (wanderers == null || wanderers.Count == 0) return;
+
+            for (int i = wanderers.Count - 1; i >= 0; i--)
+            {
+                FarmAnimalWanderer w = wanderers[i];
+                if (w == null || !w.gameObject.activeInHierarchy) continue;
+
+                Transform at = w.transform;
+                Vector3 pos = at.position;
+                if (!TryGetBarnWalkableSurfaceY(pos, out float surfaceY)) continue;
+
+                // Lift any cow or sheep whose hooves dipped below the wooden planks or ramp surface
+                if (pos.y < surfaceY - 0.02f && pos.y > surfaceY - 1.80f)
+                {
+                    at.position = new Vector3(pos.x, surfaceY, pos.z);
+                    w.ForceFloorHeight(surfaceY);
+                }
+            }
+        }
+
         private void EnsureScanned()
         {
             if (_scanned) return;
@@ -249,8 +319,8 @@ namespace FarmASU.Farming.Animals
                     {
                         Tag = tag,
                         GateDoor = gateDoor,
-                        AisleApproachLocal = new Vector3(0f, 0.58f, gateLocal.z),
-                        StallCenterLocal = new Vector3(sideSign * 2.20f, 0.58f, stallCenterZ),
+                        AisleApproachLocal = new Vector3(0f, _floorLocalTopY, gateLocal.z),
+                        StallCenterLocal = new Vector3(sideSign * 2.20f, _floorLocalTopY, stallCenterZ),
                         Occupant = null
                     });
                 }

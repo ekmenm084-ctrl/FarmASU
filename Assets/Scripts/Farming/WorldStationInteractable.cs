@@ -62,6 +62,15 @@ namespace FarmASU.Farming
             _stationKind = kind;
         }
 
+        private void Start()
+        {
+            if (_stationKind == WorldStationKind.MerchantShop &&
+                !gameObject.name.StartsWith("BuildGhost_"))
+            {
+                MerchantShopkeeperAnimator.EnsureAttachedToShop(gameObject);
+            }
+        }
+
         public bool CanInteract(GameObject interactor)
         {
             return _stationKind != WorldStationKind.SleepHouse &&
@@ -73,6 +82,12 @@ namespace FarmASU.Farming
             switch (_stationKind)
             {
                 case WorldStationKind.MerchantShop:
+                    MerchantShopkeeperAnimator shopkeeper = GetComponentInChildren<MerchantShopkeeperAnimator>();
+                    if (shopkeeper != null)
+                    {
+                        shopkeeper.TriggerGreetingWave();
+                    }
+
                     ShopUI shop = ShopUI.Instance != null
                         ? ShopUI.Instance
                         : FindAnyObjectByType<ShopUI>(FindObjectsInactive.Include);

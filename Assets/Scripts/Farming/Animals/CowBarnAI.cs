@@ -537,15 +537,19 @@ namespace FarmASU.Farming.Animals
             float step = Mathf.Min(dist, speed * Time.deltaTime);
             Vector3 next = transform.position + dir * step;
 
-            // Outdoors -> follow real terrain height smoothly; on ramp/indoors -> interpolate to barn floor Y!
-            if (_state == CowState.WalkToBarnRamp && _targetBarn != null && !_targetBarn.IsPointInsideBarn(next))
+            // Outdoors -> follow real terrain height smoothly; on barn ramp/interior -> track exact barn surface Y!
+            if (_targetBarn != null && _targetBarn.TryGetBarnWalkableSurfaceY(next, out float barnSurfaceY))
+            {
+                next.y = Mathf.Max(barnSurfaceY, Mathf.Lerp(transform.position.y, barnSurfaceY, Time.deltaTime * 14f));
+            }
+            else if (_state == CowState.WalkToBarnRamp && _targetBarn != null && !_targetBarn.IsPointInsideBarn(next))
             {
                 float terrainY = SoilPlotPlacer.SampleGroundHeight(next).y;
                 next.y = Mathf.Lerp(transform.position.y, terrainY, Time.deltaTime * 10f);
             }
             else
             {
-                next.y = Mathf.Lerp(transform.position.y, targetWorldPos.y, Time.deltaTime * 6f);
+                next.y = Mathf.Lerp(transform.position.y, targetWorldPos.y, Time.deltaTime * 8f);
             }
 
             transform.position = next;

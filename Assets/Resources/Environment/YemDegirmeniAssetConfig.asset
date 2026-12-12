@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FarmASU.Environment.ProductionBuildingAssetConfig
   BuildingPrefab: {fileID: 4911780396543342667, guid: fb83224fe48ab1c488b0571edff2ced6, type: 3}
   BuildingIcon: {fileID: -4951432912236174203, guid: 443a30389299fc3458f0867ec8d59bce, type: 3}
-  WorldSize: {x: 10.26039, y: 6.63, z: 9.492842}
+  WorldSize: {x: 12.312468, y: 7.996002, z: 11.391413}

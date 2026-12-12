@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FarmASU.Farming.Animals
@@ -9,6 +10,8 @@ namespace FarmASU.Farming.Animals
     /// </summary>
     public class FarmAnimalWanderer : MonoBehaviour
     {
+        public static readonly List<FarmAnimalWanderer> ActiveWanderers = new List<FarmAnimalWanderer>();
+
         [SerializeField] private float _wanderRadius = 2.0f;
         [SerializeField] private float _moveSpeed = 0.65f;
         [SerializeField] private float _bobAmplitude = 0.04f;
@@ -26,6 +29,27 @@ namespace FarmASU.Farming.Animals
         private float _bodyCenterY = 0.68f;
         private float _groundedY;
         private bool _hasGroundedY;
+
+        private void Awake()
+        {
+            if (!ActiveWanderers.Contains(this)) ActiveWanderers.Add(this);
+        }
+
+        private void OnEnable()
+        {
+            if (!ActiveWanderers.Contains(this)) ActiveWanderers.Add(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveWanderers.Remove(this);
+        }
+
+        public void ForceFloorHeight(float worldY)
+        {
+            _groundedY = worldY;
+            _hasGroundedY = true;
+        }
 
         public void Configure(float wanderRadius, float moveSpeed)
         {
@@ -305,6 +329,19 @@ namespace FarmASU.Farming.Animals
 
         private bool TrySampleWalkableFloorY(Vector3 worldPos, bool isInitialSnap, out float floorY)
         {
+            // Priority 1: If over any Animal Barn's raised wooden floor or entrance ramp, use the exact
+            // barn floor/ramp surface Y directly so thick FloorCol slabs NEVER get skipped when raycasting!
+            var barns = AnimalBarnController.ActiveBarns;
+            for (int b = 0; b < barns.Count; b++)
+            {
+                AnimalBarnController barn = barns[b];
+                if (barn != null && barn.isActiveAndEnabled && barn.TryGetBarnWalkableSurfaceY(worldPos, out float barnY))
+                {
+                    floorY = barnY;
+                    return true;
+                }
+            }
+
             // During normal walking, cast from low knee height (+0.42m) so chickens NEVER snap up onto overhead
             // coop shelves or other animals' BoxColliders (eliminating the up-and-down bounce bug inside coops!).
             float castHeight = isInitialSnap ? 1.15f : 0.42f;

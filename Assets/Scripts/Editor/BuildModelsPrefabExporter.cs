@@ -344,7 +344,9 @@ namespace FarmASU.Editor
                 AddBoxCol(root, "FrontLeftCol", new Vector3(-1.35f, 1.5f, 0.82f), new Vector3(4.00f, 3.0f, 0.22f), false);
                 AddBoxCol(root, "FrontRightCol", new Vector3(2.85f, 1.5f, 0.82f), new Vector3(1.00f, 3.0f, 0.22f), false);
                 blockers.Add(AddBoxCol(root, "DoorBlocker", new Vector3(1.50f, 0.95f, 0.82f), new Vector3(1.64f, 1.85f, 0.22f), false));
-                AddBoxCol(root, "DoorInteractTrigger", new Vector3(1.50f, 1.00f, 1.25f), new Vector3(2.00f, 1.90f, 1.50f), true);
+                BoxCollider coopDoorTrig = AddBoxCol(root, "DoorInteractTrigger", new Vector3(1.50f, 1.00f, 1.15f), new Vector3(1.66f, 1.90f, 1.12f), true);
+                HingedDoorInteractable coopDoorCtrl = coopDoorTrig.gameObject.AddComponent<HingedDoorInteractable>();
+                coopDoorCtrl.Configure(openPrompt, closePrompt, leaves.ToArray(), blockers.ToArray(), startOpen: false);
 
                 if (root.GetComponent<ChickenCoopController>() == null)
                 {
@@ -359,6 +361,7 @@ namespace FarmASU.Editor
                 nestCol.center = Vector3.zero;
                 nestCol.size = new Vector3(1.90f, 2.30f, 3.20f);
                 nestGo.AddComponent<CoopEggNestInteractable>();
+                return;
             }
             else if (entry.id == "fence_gate_wood")
             {

@@ -30,7 +30,7 @@ namespace FarmASU.Editor
         public const string ConfigFolder = "Assets/Resources/Environment";
         public const string ConfigAssetPath = ConfigFolder + "/SekerDegirmeniAssetConfig.asset";
 
-        private const int PrefabVersion = 2;
+        private const int PrefabVersion = 4;
         private const string VersionPrefKey = "FarmASU_NewSekerDegirmeniPrefabVersion";
 
         private static readonly string[] SolidPropMeshNames =
@@ -183,25 +183,25 @@ namespace FarmASU.Editor
                     if (hasBodyBounds) mainBodyBounds.center += shift;
                 }
 
-                // Cozy warm interior lights + glowing boiler hearth point light
-                AddPointLight(root.transform, "SekerLight_Front", new Vector3(0f, 3.65f, 1.80f), new Color(1.00f, 0.86f, 0.66f, 1f), 2.1f, 8.5f);
-                AddPointLight(root.transform, "SekerLight_Back", new Vector3(0f, 3.65f, -1.60f), new Color(1.00f, 0.86f, 0.66f, 1f), 2.1f, 8.5f);
+                // Cozy warm interior lights + glowing boiler hearth point light (matched to 1.20x player-proportioned Şeker Değirmeni)
+                AddPointLight(root.transform, "SekerLight_Front", new Vector3(0f, 4.38f, 2.16f), new Color(1.00f, 0.86f, 0.66f, 1f), 2.3f, 10.2f);
+                AddPointLight(root.transform, "SekerLight_Back", new Vector3(0f, 4.38f, -1.92f), new Color(1.00f, 0.86f, 0.66f, 1f), 2.3f, 10.2f);
                 Vector3? hearthPos = GetLandmarkCenter(root.transform, visual.transform, "Tas_Ocak_Bakir_Kazanlar_ve_Baca");
                 if (hearthPos.HasValue)
                 {
-                    AddPointLight(root.transform, "SekerHearthGlowLight", new Vector3(hearthPos.Value.x, 0.65f, hearthPos.Value.z), new Color(1.00f, 0.44f, 0.10f, 1f), 2.8f, 5.5f);
+                    AddPointLight(root.transform, "SekerHearthGlowLight", new Vector3(hearthPos.Value.x, 0.78f, hearthPos.Value.z), new Color(1.00f, 0.44f, 0.10f, 1f), 3.0f, 6.5f);
                 }
 
-                // Cohesive solid interior floor (top at Y=0.54f), smooth entrance ramp, perimeter walls & header
-                AddBoxCol(root, "FloorCol", new Vector3(0f, 0.27f, 0.0f), new Vector3(6.24f, 0.54f, 8.28f), isTrigger: false);
-                AddSlopedRampCollider(root, "EntranceRampCol", width: 2.10f, yTop: 0.54f, zTop: 4.12f, zBottom: 5.30f);
+                // Cohesive solid interior floor (top at Y=0.65f), smooth entrance ramp, perimeter walls & raised doorway header (2.41m clear headroom!)
+                AddBoxCol(root, "FloorCol", new Vector3(0f, 0.335f, 0.0f), new Vector3(7.49f, 0.67f, 9.94f), isTrigger: false);
+                AddSlopedRampCollider(root, "EntranceRampCol", width: 2.86f, yTop: 0.67f, zTop: 4.94f, zBottom: 6.08f);
 
-                AddBoxCol(root, "BackWallCol", new Vector3(0f, 2.85f, -4.16f), new Vector3(6.44f, 5.50f, 0.28f), isTrigger: false);
-                AddBoxCol(root, "LeftWallCol", new Vector3(-3.16f, 2.85f, 0f), new Vector3(0.28f, 5.50f, 8.44f), isTrigger: false);
-                AddBoxCol(root, "RightWallCol", new Vector3(3.16f, 2.85f, 0f), new Vector3(0.28f, 5.50f, 8.44f), isTrigger: false);
-                AddBoxCol(root, "FrontWallLeftCol", new Vector3(-2.12f, 2.85f, 4.14f), new Vector3(2.24f, 5.50f, 0.28f), isTrigger: false);
-                AddBoxCol(root, "FrontWallRightCol", new Vector3(2.12f, 2.85f, 4.14f), new Vector3(2.24f, 5.50f, 0.28f), isTrigger: false);
-                AddBoxCol(root, "FrontHeaderCol", new Vector3(0f, 4.20f, 4.14f), new Vector3(2.16f, 2.60f, 0.28f), isTrigger: false);
+                AddBoxCol(root, "BackWallCol", new Vector3(0f, 3.42f, -4.99f), new Vector3(7.73f, 6.60f, 0.34f), isTrigger: false);
+                AddBoxCol(root, "LeftWallCol", new Vector3(-3.79f, 3.42f, 0f), new Vector3(0.34f, 6.60f, 10.13f), isTrigger: false);
+                AddBoxCol(root, "RightWallCol", new Vector3(3.79f, 3.42f, 0f), new Vector3(0.34f, 6.60f, 10.13f), isTrigger: false);
+                AddBoxCol(root, "FrontWallLeftCol", new Vector3(-2.54f, 3.42f, 4.97f), new Vector3(2.69f, 6.60f, 0.34f), isTrigger: false);
+                AddBoxCol(root, "FrontWallRightCol", new Vector3(2.54f, 3.42f, 4.97f), new Vector3(2.69f, 6.60f, 0.34f), isTrigger: false);
+                AddBoxCol(root, "FrontHeaderCol", new Vector3(0f, 4.86f, 4.97f), new Vector3(2.59f, 3.60f, 0.34f), isTrigger: false);
 
                 // Side covered porch walkable floor slab derived directly from Sol_Sundurma_ve_Cati footprint
                 AddPorchFloorColliderFromMesh(root, visual.transform, "Sol_Sundurma_ve_Cati", "PorchFloorCol", deckThickness: 0.16f);
@@ -226,8 +226,8 @@ namespace FarmASU.Editor
 
                 if (leaves.Count > 0)
                 {
-                    BoxCollider doorBlocker = AddBoxCol(root, "DoorBlocker", new Vector3(0f, 1.55f, 4.14f), new Vector3(2.04f, 2.10f, 0.24f), isTrigger: false);
-                    BoxCollider doorTrig = AddBoxCol(root, "DoorInteractTrigger", new Vector3(0f, 1.55f, 4.50f), new Vector3(2.35f, 2.30f, 1.65f), isTrigger: true);
+                    BoxCollider doorBlocker = AddBoxCol(root, "DoorBlocker", new Vector3(0f, 1.86f, 4.97f), new Vector3(2.45f, 2.46f, 0.28f), isTrigger: false);
+                    BoxCollider doorTrig = AddBoxCol(root, "DoorInteractTrigger", new Vector3(0f, 1.88f, 5.40f), new Vector3(2.82f, 2.75f, 1.98f), isTrigger: true);
                     HingedDoorInteractable doorCtrl = doorTrig.gameObject.AddComponent<HingedDoorInteractable>();
                     doorCtrl.Configure("Şeker Değirmeni Kapısını Aç", "Şeker Değirmeni Kapısını Kapat", leaves.ToArray(), new Collider[] { doorBlocker }, startOpen: false);
                 }
@@ -235,10 +235,10 @@ namespace FarmASU.Editor
                 // Interior Sugar Mill Production interaction zone (inside the building, clear of the front door!)
                 GameObject prodZone = new GameObject("SekerDegirmeniUretimEtkilesim");
                 prodZone.transform.SetParent(root.transform, false);
-                prodZone.transform.localPosition = new Vector3(0f, 1.75f, -0.35f);
+                prodZone.transform.localPosition = new Vector3(0f, 2.10f, -0.42f);
                 BoxCollider prodTrig = prodZone.AddComponent<BoxCollider>();
                 prodTrig.isTrigger = true;
-                prodTrig.size = new Vector3(5.30f, 2.60f, 6.40f);
+                prodTrig.size = new Vector3(6.36f, 3.12f, 7.68f);
 
                 GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabAssetPath);
                 if (savedPrefab == null)

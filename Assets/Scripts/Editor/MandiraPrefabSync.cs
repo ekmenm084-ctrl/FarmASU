@@ -28,7 +28,7 @@ namespace FarmASU.Editor
         public const string ConfigFolder = "Assets/Resources/Environment";
         public const string ConfigAssetPath = ConfigFolder + "/MandiraAssetConfig.asset";
 
-        private const int PrefabVersion = 3;
+        private const int PrefabVersion = 4;
         private const string VersionPrefKey = "FarmASU_NewMandiraPrefabVersion";
 
         private static readonly string[] SolidPropMeshNames =
@@ -180,20 +180,20 @@ namespace FarmASU.Editor
                     if (hasBodyBounds) mainBodyBounds.center += shift;
                 }
 
-                // Cozy warm interior lights
-                AddPointLight(root.transform, "MandiraLight_Front", new Vector3(0f, 3.55f, 1.80f), new Color(1.00f, 0.88f, 0.70f, 1f), 2.1f, 8.5f);
-                AddPointLight(root.transform, "MandiraLight_Back", new Vector3(0f, 3.55f, -1.60f), new Color(1.00f, 0.88f, 0.70f, 1f), 2.1f, 8.5f);
+                // Cozy warm interior lights (matched to 1.18x player-proportioned Mandıra)
+                AddPointLight(root.transform, "MandiraLight_Front", new Vector3(0f, 4.19f, 2.12f), new Color(1.00f, 0.88f, 0.70f, 1f), 2.3f, 10.0f);
+                AddPointLight(root.transform, "MandiraLight_Back", new Vector3(0f, 4.19f, -1.89f), new Color(1.00f, 0.88f, 0.70f, 1f), 2.3f, 10.0f);
 
-                // Cohesive solid floor, smooth entrance step, covered side porch floor, perimeter walls & roof
-                AddBoxCol(root, "FloorCol", new Vector3(0f, 0.09f, 0.06f), new Vector3(6.25f, 0.18f, 8.40f), isTrigger: false);
-                AddSlopedRampCollider(root, "EntranceRampCol", width: 1.92f, yTop: 0.18f, zTop: 4.18f, zBottom: 4.92f);
+                // Cohesive solid floor, smooth entrance step, covered side porch floor, perimeter walls & raised doorway header (2.40m clear headroom!)
+                AddBoxCol(root, "FloorCol", new Vector3(0f, 0.11f, 0.07f), new Vector3(7.38f, 0.22f, 9.91f), isTrigger: false);
+                AddSlopedRampCollider(root, "EntranceRampCol", width: 2.27f, yTop: 0.22f, zTop: 4.93f, zBottom: 5.81f);
 
-                AddBoxCol(root, "BackWallCol", new Vector3(0f, 2.65f, -4.18f), new Vector3(6.48f, 5.30f, 0.28f), isTrigger: false);
-                AddBoxCol(root, "LeftWallCol", new Vector3(-3.16f, 2.65f, 0f), new Vector3(0.28f, 5.30f, 8.48f), isTrigger: false);
-                AddBoxCol(root, "RightWallCol", new Vector3(3.16f, 2.65f, 0f), new Vector3(0.28f, 5.30f, 8.48f), isTrigger: false);
-                AddBoxCol(root, "FrontWallLeftCol", new Vector3(-2.12f, 2.65f, 4.16f), new Vector3(2.26f, 5.30f, 0.28f), isTrigger: false);
-                AddBoxCol(root, "FrontWallRightCol", new Vector3(2.12f, 2.65f, 4.16f), new Vector3(2.26f, 5.30f, 0.28f), isTrigger: false);
-                AddBoxCol(root, "FrontHeaderCol", new Vector3(0f, 3.90f, 4.16f), new Vector3(2.10f, 2.60f, 0.28f), isTrigger: false);
+                AddBoxCol(root, "BackWallCol", new Vector3(0f, 3.13f, -4.93f), new Vector3(7.65f, 6.25f, 0.33f), isTrigger: false);
+                AddBoxCol(root, "LeftWallCol", new Vector3(-3.73f, 3.13f, 0f), new Vector3(0.33f, 6.25f, 10.01f), isTrigger: false);
+                AddBoxCol(root, "RightWallCol", new Vector3(3.73f, 3.13f, 0f), new Vector3(0.33f, 6.25f, 10.01f), isTrigger: false);
+                AddBoxCol(root, "FrontWallLeftCol", new Vector3(-2.50f, 3.13f, 4.91f), new Vector3(2.67f, 6.25f, 0.33f), isTrigger: false);
+                AddBoxCol(root, "FrontWallRightCol", new Vector3(2.50f, 3.13f, 4.91f), new Vector3(2.67f, 6.25f, 0.33f), isTrigger: false);
+                AddBoxCol(root, "FrontHeaderCol", new Vector3(0f, 4.42f, 4.91f), new Vector3(2.48f, 3.60f, 0.33f), isTrigger: false);
 
                 // Side covered porch walkable floor & post colliders derived directly from aligned mesh bounds
                 AddBoundBoxColliderFromMesh(root, visual.transform, "Porch_Wooden_Deck", "PorchFloorCol", minHeight: 0.20f, padXZ: 0.04f);
@@ -211,8 +211,8 @@ namespace FarmASU.Editor
 
                 if (leaves.Count > 0)
                 {
-                    BoxCollider doorBlocker = AddBoxCol(root, "DoorBlocker", new Vector3(0f, 1.12f, 4.16f), new Vector3(1.94f, 2.10f, 0.24f), isTrigger: false);
-                    BoxCollider doorTrig = AddBoxCol(root, "DoorInteractTrigger", new Vector3(0f, 1.25f, 4.45f), new Vector3(2.25f, 2.25f, 1.55f), isTrigger: true);
+                    BoxCollider doorBlocker = AddBoxCol(root, "DoorBlocker", new Vector3(0f, 1.42f, 4.91f), new Vector3(2.30f, 2.48f, 0.28f), isTrigger: false);
+                    BoxCollider doorTrig = AddBoxCol(root, "DoorInteractTrigger", new Vector3(0f, 1.50f, 5.25f), new Vector3(2.65f, 2.65f, 1.85f), isTrigger: true);
                     HingedDoorInteractable doorCtrl = doorTrig.gameObject.AddComponent<HingedDoorInteractable>();
                     doorCtrl.Configure("Mandıra Kapısını Aç", "Mandıra Kapısını Kapat", leaves.ToArray(), new Collider[] { doorBlocker }, startOpen: false);
                 }
@@ -220,10 +220,10 @@ namespace FarmASU.Editor
                 // Interior Dairy Production interaction zone (inside the mandıra, clear of the doorway!)
                 GameObject prodZone = new GameObject("MandiraUretimEtkilesim");
                 prodZone.transform.SetParent(root.transform, false);
-                prodZone.transform.localPosition = new Vector3(0f, 1.30f, -0.30f);
+                prodZone.transform.localPosition = new Vector3(0f, 1.55f, -0.35f);
                 BoxCollider prodTrig = prodZone.AddComponent<BoxCollider>();
                 prodTrig.isTrigger = true;
-                prodTrig.size = new Vector3(5.20f, 2.40f, 6.40f);
+                prodTrig.size = new Vector3(6.15f, 2.85f, 7.55f);
 
                 GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabAssetPath);
                 if (savedPrefab == null)
